@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 
 import PawIcon from "@/components/brand/PawIcon";
 import { EmptyState, ErrorState } from "@/components/store/ProductGrid";
 import QuantityPicker from "@/components/store/QuantityPicker";
+import VariantPicker from "@/components/store/VariantPicker";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
 import useCartStore from "@/store/cartStore";
@@ -27,28 +28,17 @@ function DetailSkeleton() {
   );
 }
 
-// Keyed by id so per-product state (chosen quantity) resets on navigation.
 export default function ProductDetail() {
   const { id } = useParams();
-  return <ProductDetailContent key={id} id={id} />;
-}
-
-function ProductDetailContent({ id }) {
+  const navigate = useNavigate();
   const { product, loading, error, refetch } = usePublicProduct(id);
-  const [quantity, setQuantity] = useState(1);
-  const [justAdded, setJustAdded] = useState(false);
-  const inCart = useCartStore(
-    (state) => state.items.find((item) => item.productId === id)?.quantity ?? 0
-  );
-  const addItem = useCartStore((state) => state.addItem);
+  // Last loaded product, kept on screen (dimmed) while switching to a sibling variant so the page doesn't flash.
+  const [shown, setShown] = useState(null);
+  if (product && product !== shown) setShown(product);
 
-  useEffect(() => {
-    if (!justAdded) return undefined;
-    const timer = setTimeout(() => setJustAdded(false), 2000);
-    return () => clearTimeout(timer);
-  }, [justAdded]);
-
-  if (loading) return <DetailSkeleton />;
+  const displayed = product ?? shown;
+  const switching = loading && shown?.variants?.some((variant) => variant.id === id);
+  if (loading && !switching) return <DetailSkeleton />;
 
   if (error?.status === 404) {
     return (
@@ -65,6 +55,31 @@ function ProductDetailContent({ id }) {
   }
 
   if (error) return <ErrorState message={error.message} onRetry={refetch} />;
+
+  // Keyed by id so per-product state (chosen quantity) resets on each variant.
+  return (
+    <ProductDetailContent
+      key={displayed.id}
+      product={displayed}
+      switching={switching}
+      onSelectVariant={(variantId) => navigate(`/products/${variantId}`, { replace: true })}
+    />
+  );
+}
+
+function ProductDetailContent({ product, switching, onSelectVariant }) {
+  const [quantity, setQuantity] = useState(1);
+  const [justAdded, setJustAdded] = useState(false);
+  const inCart = useCartStore(
+    (state) => state.items.find((item) => item.productId === product.id)?.quantity ?? 0
+  );
+  const addItem = useCartStore((state) => state.addItem);
+
+  useEffect(() => {
+    if (!justAdded) return undefined;
+    const timer = setTimeout(() => setJustAdded(false), 2000);
+    return () => clearTimeout(timer);
+  }, [justAdded]);
 
   // Stock still available to add once what is already in the cart is counted.
   const remaining = Math.max(product.quantity - inCart, 0);
@@ -133,15 +148,19 @@ function ProductDetailContent({ id }) {
             SKU: <b className="text-foreground">{product.sku}</b>
           </p>
 
-          <p className="font-heading text-4xl font-extrabold text-primary">{formatPrice(product.price)}</p>
+          <div aria-busy={switching} className={switching ? "flex flex-col gap-4 opacity-50 transition-opacity" : "flex flex-col gap-4"}>
+            <p className="font-heading text-4xl font-extrabold text-primary">{formatPrice(product.price)}</p>
 
-          <p className="flex items-center gap-2 font-bold">
-            <span
-              aria-hidden="true"
-              className={product.inStock ? "size-2 rounded-full bg-success" : "size-2 rounded-full bg-destructive"}
-            />
-            {product.inStock ? `Còn ${product.quantity} sản phẩm` : "Hết hàng"}
-          </p>
+            <p className="flex items-center gap-2 font-bold">
+              <span
+                aria-hidden="true"
+                className={product.inStock ? "size-2 rounded-full bg-success" : "size-2 rounded-full bg-destructive"}
+              />
+              {product.inStock ? `Còn ${product.quantity} sản phẩm` : "Hết hàng"}
+            </p>
+          </div>
+
+          <VariantPicker product={product} onSelect={onSelectVariant} />
 
           <div className="flex flex-wrap items-center gap-3">
             {remaining > 0 ? (

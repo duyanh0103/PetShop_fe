@@ -11,6 +11,8 @@ const defaultProductFormValues = {
   price: 0,
   quantity: 0,
   description: "",
+  flavor: "",
+  groupName: "",
   imageUrl: "",
   isActive: true,
 };
@@ -33,6 +35,8 @@ function normalizeDefaultValues(defaultValues) {
     price: parseNumericValue(defaultValues?.price),
     quantity: parseNumericValue(defaultValues?.quantity),
     description: defaultValues?.description ?? "",
+    flavor: defaultValues?.flavor ?? "",
+    groupName: defaultValues?.groupName ?? "",
     imageUrl: defaultValues?.imageUrl ?? "",
     isActive: defaultValues?.isActive ?? true,
   };
@@ -71,6 +75,9 @@ export function useProductForm({
       sku: String(values.sku ?? "").trim().toUpperCase(),
       description: values.description || undefined,
       imageUrl: values.imageUrl || undefined,
+      // null, not undefined, so clearing the field on edit actually clears it.
+      flavor: values.flavor || null,
+      groupName: values.groupName || null,
     };
 
     await onSubmit?.(normalizedValues);

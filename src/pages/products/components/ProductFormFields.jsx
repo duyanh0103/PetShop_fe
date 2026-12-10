@@ -1,4 +1,4 @@
-import { Controller } from "react-hook-form";
+import { Controller, useWatch } from "react-hook-form";
 
 import { Input } from "@/components/ui/input";
 import {
@@ -9,6 +9,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import ImageUrlField from "@/components/common/ImageUrlField";
+
+import { SKU_STANDARD } from "../schemas/productSchema";
 
 function FieldError({ message }) {
   if (!message) {
@@ -76,6 +78,9 @@ export default function ProductFormFields({
   disabled = false,
   isEditMode = false,
 }) {
+  const sku = String(useWatch({ control, name: "sku" }) ?? "").trim().toUpperCase();
+  const groupCode = SKU_STANDARD.test(sku) ? sku.split("_")[0] : null;
+
   return (
     <div className="space-y-6">
       <div className="grid gap-5 lg:grid-cols-2">
@@ -95,9 +100,12 @@ export default function ProductFormFields({
         </div>
 
         <div className="space-y-2">
-          <FormLabel htmlFor="product-sku" required>
-            SKU
-          </FormLabel>
+          <div className="flex items-baseline justify-between gap-2">
+            <FormLabel htmlFor="product-sku" required>
+              SKU
+            </FormLabel>
+            {groupCode ? <span className="text-xs text-muted-foreground">Nhóm: {groupCode}</span> : null}
+          </div>
           <Input
             id="product-sku"
             type="text"
@@ -114,6 +122,40 @@ export default function ProductFormFields({
             </p>
           )}
           <FieldError message={errors.sku?.message} />
+        </div>
+
+        <div className="space-y-2">
+          <FormLabel htmlFor="product-flavor">Vị</FormLabel>
+          <Input
+            id="product-flavor"
+            type="text"
+            placeholder="VD: Cá ngừ & Dứa"
+            disabled={disabled}
+            aria-invalid={Boolean(errors.flavor)}
+            aria-describedby="product-flavor-hint"
+            {...register("flavor")}
+          />
+          <p id="product-flavor-hint" className="text-xs text-muted-foreground">
+            Hiện trên nút chọn vị.
+          </p>
+          <FieldError message={errors.flavor?.message} />
+        </div>
+
+        <div className="space-y-2">
+          <FormLabel htmlFor="product-group-name">Tên nhóm</FormLabel>
+          <Input
+            id="product-group-name"
+            type="text"
+            placeholder="VD: Pate Snappy Tom trái cây cho mèo - 70g"
+            disabled={disabled}
+            aria-invalid={Boolean(errors.groupName)}
+            aria-describedby="product-group-name-hint"
+            {...register("groupName")}
+          />
+          <p id="product-group-name-hint" className="text-xs text-muted-foreground">
+            Các SKU cùng nhóm nên dùng chung tên nhóm.
+          </p>
+          <FieldError message={errors.groupName?.message} />
         </div>
 
         <Controller

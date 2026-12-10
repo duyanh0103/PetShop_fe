@@ -52,6 +52,8 @@ const productSchema = z.object({
       .min(0, "Tồn kho phải lớn hơn hoặc bằng 0")
   ),
   description: z.string().trim().optional().or(z.literal("")),
+  flavor: z.string().trim().max(100, "Vị tối đa 100 ký tự").optional().or(z.literal("")),
+  groupName: z.string().trim().max(255, "Tên nhóm tối đa 255 ký tự").optional().or(z.literal("")),
   imageUrl: z.string().trim().max(1000).optional().or(z.literal("")),
   isActive: z.boolean().default(true),
 });

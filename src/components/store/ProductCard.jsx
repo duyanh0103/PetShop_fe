@@ -31,6 +31,12 @@ export default function ProductCard({ product }) {
           </div>
         )}
 
+        {product.flavorCount > 1 ? (
+          <StatusBadge tone="cancelled" dot={false} className="absolute top-2 left-2 text-xs">
+            {product.flavorCount} vị
+          </StatusBadge>
+        ) : null}
+
         {outOfStock ? (
           <StatusBadge tone="oos" dot={false} className="absolute bottom-2 left-2 text-xs">
             Hết hàng
@@ -44,7 +50,10 @@ export default function ProductCard({ product }) {
         </span>
       ) : null}
       <h3 className="line-clamp-2 min-h-10 font-sans text-[15px] leading-[1.35] font-bold">{product.name}</h3>
-      <p className="mt-auto text-base font-extrabold text-primary">{formatPrice(product.price)}</p>
+      <p className="mt-auto text-base font-extrabold text-primary">
+        {product.priceFrom ? <span className="text-[13px] font-normal">Từ </span> : null}
+        {formatPrice(product.price)}
+      </p>
     </Link>
   );
 }

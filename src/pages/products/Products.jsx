@@ -63,6 +63,8 @@ export default function Products() {
         price: data.price,
         quantity: data.quantity,
         description: data.description,
+        flavor: data.flavor,
+        groupName: data.groupName,
         imageUrl: data.imageUrl,
         isActive: data.isActive,
       };
@@ -162,6 +164,8 @@ export default function Products() {
           price: selectedProduct.price,
           quantity: selectedProduct.quantity,
           description: selectedProduct.description ?? "",
+          flavor: selectedProduct.flavor ?? "",
+          groupName: selectedProduct.groupName ?? "",
           imageUrl: selectedProduct.imageUrl ?? "",
           isActive: selectedProduct.isActive,
         } : undefined}

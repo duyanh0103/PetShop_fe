@@ -13,6 +13,8 @@ const COLUMNS = [
   { header: "Đang bán", key: "isActive", width: 12 },
   { header: "Mô tả", key: "description", width: 40 },
   { header: "Ảnh (URL)", key: "imageUrl", width: 40 },
+  { header: "Vị", key: "flavor", width: 20 },
+  { header: "Tên nhóm", key: "groupName", width: 40 },
 ];
 const YES = ["co", "có", "x", "1", "true", "yes"];
 const NO = ["khong", "không", "0", "false", "no"];
@@ -62,6 +64,8 @@ async function downloadTemplate(categories = []) {
     price: 25000,
     quantity: 50,
     isActive: "Có",
+    flavor: "Gà tây & Dừa",
+    groupName: "Pate Bite of Wild Goat Milk cho mèo - 70g",
   });
   sheet.addRow({
     sku: "BOW70_MIX_12",
@@ -70,6 +74,7 @@ async function downloadTemplate(categories = []) {
     price: 280000,
     quantity: 10,
     isActive: "Có",
+    groupName: "Pate Bite of Wild Goat Milk cho mèo - 70g",
   });
 
   const guide = workbook.addWorksheet("HuongDan");
@@ -83,13 +88,15 @@ async function downloadTemplate(categories = []) {
     ["Số lượng", "Số nguyên >= 0. Để trống = 0."],
     ["Đang bán", "Có / Không. Để trống = Có."],
     ["Mô tả, Ảnh (URL)", "Không bắt buộc."],
+    ["Vị", "Không bắt buộc. Tên vị hiện trên nút chọn vị, VD: Cá ngừ & Dứa. Để trống ở dòng MIX."],
+    ["Tên nhóm", "Không bắt buộc. Tên chung của các SKU cùng mã nhóm (phần trước dấu _ đầu tiên), hiện trên thẻ sản phẩm."],
     ["Cột khác", "Bị bỏ qua. Hệ thống đọc cột theo tên tiêu đề ở dòng 1, không theo thứ tự."],
     [],
     ["Danh mục hiện có", ""],
     ...categories.map((category) => [category.name, category.type === "BRAND" ? "Thương hiệu" : "Danh mục"]),
   ]);
   guide.getRow(1).font = { bold: true };
-  guide.getRow(10).font = { bold: true };
+  guide.getRow(12).font = { bold: true };
 
   await downloadWorkbook(workbook, "mau-nhap-san-pham.xlsx");
 }
@@ -108,6 +115,8 @@ async function exportProducts(products) {
       isActive: product.isActive ? "Có" : "Không",
       description: product.description ?? "",
       imageUrl: product.imageUrl ?? "",
+      flavor: product.flavor ?? "",
+      groupName: product.groupName ?? "",
     });
   });
 
@@ -189,6 +198,8 @@ function validateRows(rows, categories = []) {
         isActive: !NO.includes(activeKey),
         description: row.description || null,
         imageUrl: row.imageUrl || null,
+        flavor: row.flavor || null,
+        groupName: row.groupName || null,
       },
     });
   });
