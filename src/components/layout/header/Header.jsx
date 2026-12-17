@@ -7,7 +7,7 @@ import { sidebarMenu } from "@/data/menu";
 import ThemeToggle from "./ThemeToggle";
 import UserMenu from "./UserMenu";
 
-export default function Header({ onToggleSidebar, isSidebarCollapsed }) {
+export default function Header({ onToggleSidebar, isSidebarOpen }) {
   const { pathname } = useLocation();
 
   const currentMenu = sidebarMenu.find(
@@ -20,14 +20,16 @@ export default function Header({ onToggleSidebar, isSidebarCollapsed }) {
     <header className="flex h-16 items-center justify-between border-b bg-background px-6">
       {/* Left */}
       <div className="flex items-center gap-4">
-        <Button
-          variant="ghost"
-          size="icon"
+        <button
+          type="button"
           onClick={onToggleSidebar}
-          aria-label={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label="Thu gọn hoặc mở rộng menu"
+          aria-controls="admin-sidebar"
+          aria-expanded={isSidebarOpen}
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent text-sidebar-foreground transition-colors hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-ring"
         >
-          <Menu className="h-5 w-5" />
-        </Button>
+          <Menu size={22} />
+        </button>
 
         <h1 className="text-xl font-semibold">{pageTitle}</h1>
       </div>
