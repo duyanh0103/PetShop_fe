@@ -44,7 +44,7 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           title="Doanh thu hôm nay"
           value={formatPrice(summary.revenueToday)}
@@ -74,7 +74,8 @@ export default function Dashboard() {
         />
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_1.5fr_1fr]">
+      {/* minmax(0, …) so truncated rows shrink instead of widening the page on mobile. */}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)]">
         <Panel title="Đơn theo trạng thái">
           <ul className="space-y-1">
             {ORDER_STATUS_OPTIONS.map(([status]) => (
