@@ -1,7 +1,7 @@
 import api from "./api";
 
 const toItemsPayload = (items) =>
-  items.map(({ productId, quantity }) => ({ productId, quantity }));
+  items.map(({ productId, quantity, mixFlavorCount }) => ({ productId, quantity, mixFlavorCount: mixFlavorCount ?? undefined }));
 
 export const orderService = {
   // Server-side pricing for the cart; works without login.

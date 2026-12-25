@@ -65,9 +65,9 @@ function CancelOrderDialog({ order, open, onOpenChange, onCancelled }) {
   );
 }
 
-const STEPS = ["PENDING", "CONFIRMED", "SHIPPING", "COMPLETED"];
+const STEPS = ["PENDING", "CONFIRMED", "PREPARING", "SHIPPING", "COMPLETED"];
 
-// Four bars filled up to the current status; a cancelled order greys the first.
+// One bar per step filled up to the current status; a cancelled order greys the first.
 function StatusSteps({ status }) {
   const cancelled = status === "CANCELLED";
   const current = STEPS.indexOf(status);
@@ -181,6 +181,14 @@ export default function OrderDetail() {
                     {formatPrice(item.unitPrice)} × {item.quantity}
                     {gone ? " · Sản phẩm đã ngừng bán" : ""}
                   </span>
+                  {item.mixNote && !item.flavors.length ? (
+                    <span className="block text-sm font-semibold text-muted-foreground">{item.mixNote}</span>
+                  ) : null}
+                  {item.mixNote && item.flavors.length ? (
+                    <span className="block text-sm font-semibold text-muted-foreground">
+                      {item.flavors.map((flavor) => `${flavor.flavorName} × ${flavor.quantity}`).join(", ")}
+                    </span>
+                  ) : null}
                 </>
               );
 

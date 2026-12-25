@@ -21,6 +21,11 @@ export const adminService = {
     return response.data.data;
   },
 
+  async saveOrderFlavors(id, itemId, flavors) {
+    const response = await api.put(`/admin/orders/${id}/items/${itemId}/flavors`, { flavors });
+    return response.data.data;
+  },
+
   async updateOrderStatus(id, status) {
     const response = await api.patch(`/admin/orders/${id}/status`, { status });
     return response.data.data;

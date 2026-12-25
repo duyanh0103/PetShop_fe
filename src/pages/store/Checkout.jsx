@@ -58,7 +58,12 @@ export default function Checkout() {
     setQuoteChanged(false);
 
     try {
-      const order = await orderService.create(items, { ...values, expectedTotal: quote.total });
+      // The mix note the customer is looking at, so the API can tell if it changed (S7-2 AC4).
+      const mixCounts = new Map(quote.items.map((line) => [line.productId, line.mixFlavorCount]));
+      const order = await orderService.create(
+        items.map((item) => ({ ...item, mixFlavorCount: mixCounts.get(item.productId) })),
+        { ...values, expectedTotal: quote.total }
+      );
       setPlaced(true);
       clearCart();
       navigate(`/orders/${order.id}`, { replace: true, state: { justPlaced: true } });
@@ -172,7 +177,10 @@ export default function Checkout() {
                           {line.quantity}
                         </span>
                       </span>
-                      <span className="min-w-0 flex-1 leading-snug">{line.name ?? "Sản phẩm không còn bán"}</span>
+                      <span className="min-w-0 flex-1 leading-snug">
+                        {line.name ?? "Sản phẩm không còn bán"}
+                        {line.mixNote ? <span className="block text-xs text-muted-foreground">{line.mixNote}</span> : null}
+                      </span>
                       <b className="whitespace-nowrap">{formatPrice(line.lineTotal)}</b>
                     </li>
                   );

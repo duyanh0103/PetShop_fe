@@ -58,6 +58,8 @@
   --status-pending-foreground: #6e4a00;
   --status-confirmed: #dcebff;
   --status-confirmed-foreground: #1c47a6;
+  --status-preparing: #d9f3f4;
+  --status-preparing-foreground: #0f5e66;
   --status-shipping: #ece6ff;
   --status-shipping-foreground: #4b33a8;
   --status-completed: #ddf3e6;
@@ -124,6 +126,8 @@
   --status-pending-foreground: #ffe08a;
   --status-confirmed: #1d3a6e;
   --status-confirmed-foreground: #b9d6ff;
+  --status-preparing: #143c40;
+  --status-preparing-foreground: #9fe0e6;
   --status-shipping: #2e2660;
   --status-shipping-foreground: #d4c9ff;
   --status-completed: #173d2c;
@@ -186,6 +190,8 @@
   --color-status-pending-foreground: var(--status-pending-foreground);
   --color-status-confirmed: var(--status-confirmed);
   --color-status-confirmed-foreground: var(--status-confirmed-foreground);
+  --color-status-preparing: var(--status-preparing);
+  --color-status-preparing-foreground: var(--status-preparing-foreground);
   --color-status-shipping: var(--status-shipping);
   --color-status-shipping-foreground: var(--status-shipping-foreground);
   --color-status-completed: var(--status-completed);

@@ -80,6 +80,7 @@ export default function ProductFormFields({
 }) {
   const sku = String(useWatch({ control, name: "sku" }) ?? "").trim().toUpperCase();
   const groupCode = SKU_STANDARD.test(sku) ? sku.split("_")[0] : null;
+  const isCombo = Boolean(groupCode) && Number(sku.split("_")[2]) > 1;
 
   return (
     <div className="space-y-6">
@@ -254,6 +255,11 @@ export default function ProductFormFields({
               },
             })}
           />
+          {isCombo ? (
+            <p className="text-xs text-muted-foreground">
+              Combo: khi nhóm có gói lẻ (…_1), tồn tính từ các gói lẻ và ô này không được dùng.
+            </p>
+          ) : null}
           <FieldError message={errors.quantity?.message} />
         </div>
 

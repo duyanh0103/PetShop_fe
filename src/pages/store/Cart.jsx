@@ -45,6 +45,7 @@ function CartLine({ item, line, onQuantityChange, onRemove }) {
           <Link to={`/products/${item.productId}`} className="leading-snug font-bold text-foreground hover:underline">
             {item.name}
           </Link>
+          {line?.mixNote && !unavailable ? <span className="text-sm text-muted-foreground">{line.mixNote}</span> : null}
           {line && !unavailable ? (
             <span className="text-sm text-muted-foreground">{formatPrice(line.unitPrice)} / sản phẩm</span>
           ) : null}

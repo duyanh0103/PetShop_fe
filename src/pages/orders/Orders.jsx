@@ -2,6 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 
 import Pagination from "@/components/common/Pagination";
 import { ErrorState } from "@/components/store/ProductGrid";
+import StatusBadge from "@/components/common/StatusBadge";
 import OrderStatusBadge from "@/components/store/OrderStatusBadge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,7 +27,7 @@ import { formatDateTime, formatPrice } from "@/lib/format";
 import { ORDER_STATUS_OPTIONS } from "@/lib/orderStatus";
 import adminService from "@/services/adminService";
 
-const FILTERS = ["status", "from", "to"];
+const FILTERS = ["status", "from", "to", "needsFlavorSplit"];
 
 export default function Orders() {
   const navigate = useNavigate();
@@ -96,6 +97,16 @@ export default function Orders() {
             />
           </div>
 
+          <Button
+            type="button"
+            variant={filters.needsFlavorSplit ? "default" : "outline"}
+            className="h-10"
+            aria-pressed={Boolean(filters.needsFlavorSplit)}
+            onClick={() => list.setFilter("needsFlavorSplit", filters.needsFlavorSplit ? "" : "true")}
+          >
+            Cần chia vị
+          </Button>
+
           {list.hasFilters ? (
             <Button type="button" variant="ghost" className="h-10" onClick={list.clearFilters}>
               Xoá lọc
@@ -157,7 +168,12 @@ export default function Orders() {
                       <TableCell>{order.items.reduce((sum, item) => sum + item.quantity, 0)}</TableCell>
                       <TableCell className="text-right font-medium">{formatPrice(order.total)}</TableCell>
                       <TableCell>
-                        <OrderStatusBadge status={order.status} />
+                        <div className="flex flex-wrap gap-1.5">
+                          <OrderStatusBadge status={order.status} />
+                          {order.needsFlavorSplit && order.status !== "CANCELLED" ? (
+                            <StatusBadge tone="pending">Cần chia vị</StatusBadge>
+                          ) : null}
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))

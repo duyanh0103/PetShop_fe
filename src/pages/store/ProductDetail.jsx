@@ -150,6 +150,9 @@ function ProductDetailContent({ product, switching, onSelectVariant }) {
 
           <div aria-busy={switching} className={switching ? "flex flex-col gap-4 opacity-50 transition-opacity" : "flex flex-col gap-4"}>
             <p className="font-heading text-4xl font-extrabold text-primary">{formatPrice(product.price)}</p>
+            {product.mixNote ? (
+              <p className="-mt-2 rounded-xl bg-pastel px-3 py-2.5 text-sm font-semibold">{product.mixNote}</p>
+            ) : null}
 
             <p className="flex items-center gap-2 font-bold">
               <span

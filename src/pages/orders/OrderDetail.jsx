@@ -20,9 +20,14 @@ import { formatDateTime, formatPrice } from "@/lib/format";
 import useAuthStore from "@/store/authStore";
 import adminService from "@/services/adminService";
 
+import FlavorSplit from "./components/FlavorSplit";
+
+const SPLITTABLE = ["PENDING", "CONFIRMED", "PREPARING"];
+
 // Which statuses are reachable comes from the API (allowedStatuses); this only says how to show them.
 const ACTIONS = {
   CONFIRMED: { label: "Xác nhận đơn" },
+  PREPARING: { label: "Chuẩn bị hàng" },
   SHIPPING: { label: "Bắt đầu giao" },
   COMPLETED: {
     label: "Hoàn thành",
@@ -112,13 +117,16 @@ export default function AdminOrderDetail() {
         <div className="flex flex-wrap gap-2">
           {order.allowedStatuses.map((status) => {
             const action = ACTIONS[status];
+            // The API refuses too (S7-4 AC2); disabling just says why up front.
+            const blocked = status === "SHIPPING" && order.needsFlavorSplit;
 
             return (
               <Button
                 key={status}
                 size="lg"
                 variant={action.variant ?? "default"}
-                disabled={updating}
+                disabled={updating || blocked}
+                title={blocked ? "Còn combo chưa chia vị" : undefined}
                 onClick={() => (action.confirm ? setPendingStatus(status) : changeStatus(status))}
               >
                 {action.label}
@@ -132,14 +140,32 @@ export default function AdminOrderDetail() {
         <section className="rounded-xl border border-border bg-background">
           <ul className="divide-y divide-border">
             {order.items.map((item) => (
-              <li key={item.id} className="flex items-start justify-between gap-3 p-4 text-sm">
-                <div className="min-w-0">
-                  <p className="font-medium">{item.productName}</p>
-                  <p className="text-muted-foreground">
-                    SKU {item.sku} · {formatPrice(item.unitPrice)} × {item.quantity}
-                  </p>
+              <li key={item.id} className="p-4 text-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-medium">{item.productName}</p>
+                    <p className="text-muted-foreground">
+                      SKU {item.sku} · {formatPrice(item.unitPrice)} × {item.quantity}
+                    </p>
+                    {item.mixNote ? <p className="text-muted-foreground">{item.mixNote}</p> : null}
+                    {!item.flavorOptions && item.flavors.length ? (
+                      <p className="text-muted-foreground">
+                        {item.flavors.map((flavor) => `${flavor.flavorName} × ${flavor.quantity}`).join(", ")}
+                      </p>
+                    ) : null}
+                  </div>
+                  <span className="shrink-0 font-medium">{formatPrice(item.lineTotal)}</span>
                 </div>
-                <span className="shrink-0 font-medium">{formatPrice(item.lineTotal)}</span>
+                {item.flavorOptions ? (
+                  <FlavorSplit
+                    // Remount after a save so the inputs start from what was stored.
+                    key={item.flavorsConfirmedAt ?? "draft"}
+                    orderId={order.id}
+                    item={item}
+                    editable={SPLITTABLE.includes(order.status)}
+                    onSaved={refetch}
+                  />
+                ) : null}
               </li>
             ))}
           </ul>

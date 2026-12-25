@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 const TONES = {
   pending: "bg-status-pending text-status-pending-foreground",
   confirmed: "bg-status-confirmed text-status-confirmed-foreground",
+  preparing: "bg-status-preparing text-status-preparing-foreground",
   shipping: "bg-status-shipping text-status-shipping-foreground",
   completed: "bg-status-completed text-status-completed-foreground",
   cancelled: "bg-status-cancelled text-status-cancelled-foreground",
