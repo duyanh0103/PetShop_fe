@@ -14,15 +14,38 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import useRemoteData from "@/hooks/useRemoteData";
 import { formatDateTime, formatPrice } from "@/lib/format";
+import {
+  autoCancelSoonLabel,
+  CANCEL_REASONS,
+  PAYMENT_METHOD_LABELS,
+  PAYMENT_STATUS_LABELS,
+} from "@/lib/orderStatus";
+import StatusBadge from "@/components/common/StatusBadge";
 import useAuthStore from "@/store/authStore";
 import adminService from "@/services/adminService";
 
 import FlavorSplit from "./components/FlavorSplit";
 
 const SPLITTABLE = ["PENDING", "CONFIRMED", "PREPARING"];
+const OTHER_REASON = "Khác";
+
+// S8-5: staff-set payment states; the API checks when each is allowed.
+const PAYMENT_ACTIONS = {
+  PAID: {
+    label: "Đánh dấu đã thanh toán",
+    title: "Xác nhận đã nhận tiền",
+    description: "Chỉ bấm khi đã thấy tiền về tài khoản (hoặc đã thu COD). Đơn đang chờ xác nhận sẽ tự sang Đã xác nhận.",
+  },
+  REFUNDED: {
+    label: "Đánh dấu đã hoàn tiền",
+    title: "Xác nhận đã hoàn tiền",
+    description: "Chỉ bấm sau khi đã chuyển trả tiền cho khách.",
+  },
+};
 
 // Which statuses are reachable comes from the API (allowedStatuses); this only says how to show them.
 const ACTIONS = {
@@ -53,6 +76,9 @@ export default function AdminOrderDetail() {
   const canSeeCustomers = useAuthStore((state) => state.user?.role !== "STAFF");
   const [updating, setUpdating] = useState(false);
   const [pendingStatus, setPendingStatus] = useState(null);
+  const [pendingPayment, setPendingPayment] = useState(null);
+  const [reason, setReason] = useState("");
+  const [otherReason, setOtherReason] = useState("");
 
   const { data: order, loading, error, refetch } = useRemoteData(
     `admin-order:${id}`,
@@ -60,11 +86,37 @@ export default function AdminOrderDetail() {
     "Không tải được đơn hàng"
   );
 
+  const cancelReason = reason === OTHER_REASON ? otherReason.trim() : reason;
+
+  const openStatus = (status) => {
+    setReason("");
+    setOtherReason("");
+    setPendingStatus(status);
+  };
+
+  const changePayment = async (paymentStatus) => {
+    setUpdating(true);
+
+    try {
+      await adminService.updateOrderPayment(id, paymentStatus);
+      toast({ title: "Đã cập nhật thanh toán.", description: PAYMENT_STATUS_LABELS[paymentStatus] });
+    } catch (err) {
+      toast({
+        title: "Không cập nhật được thanh toán.",
+        description: err.response?.data?.message ?? "Vui lòng thử lại.",
+      });
+    } finally {
+      setUpdating(false);
+      setPendingPayment(null);
+      refetch();
+    }
+  };
+
   const changeStatus = async (status) => {
     setUpdating(true);
 
     try {
-      await adminService.updateOrderStatus(id, status);
+      await adminService.updateOrderStatus(id, status, status === "CANCELLED" ? cancelReason : undefined);
       toast({ title: "Đã cập nhật đơn hàng.", description: ACTIONS[status].label });
     } catch (err) {
       toast({
@@ -97,6 +149,10 @@ export default function AdminOrderDetail() {
   if (error) return <ErrorState message={error.message} onRetry={refetch} />;
 
   const pendingAction = pendingStatus ? ACTIONS[pendingStatus] : null;
+  const paymentAction = pendingPayment ? PAYMENT_ACTIONS[pendingPayment] : null;
+  const soon = autoCancelSoonLabel(order.autoCancelAt);
+  const canMarkPaid = order.paymentStatus === "UNPAID" && order.status !== "CANCELLED";
+  const canRefund = order.paymentStatus === "PAID" && order.status === "CANCELLED";
 
   return (
     <div className="space-y-6">
@@ -110,8 +166,20 @@ export default function AdminOrderDetail() {
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="text-2xl font-semibold">{order.code}</h2>
             <OrderStatusBadge status={order.status} />
+            {soon ? <StatusBadge tone="locked">{soon}</StatusBadge> : null}
           </div>
           <p className="text-sm text-muted-foreground">Đặt lúc {formatDateTime(order.createdAt)}</p>
+          {order.autoCancelAt ? (
+            <p className="text-sm text-muted-foreground">Tự huỷ lúc {formatDateTime(order.autoCancelAt)} nếu chưa xác nhận</p>
+          ) : null}
+          {order.status === "PENDING" && !order.autoCancelAt ? (
+            <p className="text-sm text-muted-foreground">Không tự huỷ: đã thanh toán</p>
+          ) : null}
+          {order.status === "CANCELLED" && order.cancelReason ? (
+            <p className="text-sm">
+              Huỷ{order.cancelledAt ? ` lúc ${formatDateTime(order.cancelledAt)}` : ""} · Lý do: <b>{order.cancelReason}</b>
+            </p>
+          ) : null}
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -127,7 +195,7 @@ export default function AdminOrderDetail() {
                 variant={action.variant ?? "default"}
                 disabled={updating || blocked}
                 title={blocked ? "Còn combo chưa chia vị" : undefined}
-                onClick={() => (action.confirm ? setPendingStatus(status) : changeStatus(status))}
+                onClick={() => (action.confirm ? openStatus(status) : changeStatus(status))}
               >
                 {action.label}
               </Button>
@@ -183,19 +251,58 @@ export default function AdminOrderDetail() {
             </a>
             <p className="text-muted-foreground">{order.shippingAddress}</p>
             {order.note ? <p className="pt-2">Ghi chú: {order.note}</p> : null}
-            <p className="pt-2 text-muted-foreground">Thanh toán khi nhận hàng (COD)</p>
+            {order.phoneOrderCount > 1 ? (
+              <Link
+                to={`/admin/orders?search=${encodeURIComponent(order.shippingPhone)}`}
+                className="block pt-2 font-medium text-primary hover:underline"
+              >
+                Đơn khác của SĐT này ({order.phoneOrderCount - 1})
+              </Link>
+            ) : null}
+          </section>
+
+          <section className="space-y-2 rounded-xl border border-border bg-background p-4 text-sm">
+            <h3 className="font-semibold">Thanh toán</h3>
+            <p>{PAYMENT_METHOD_LABELS[order.paymentMethod]}</p>
+            <p>
+              <b>{PAYMENT_STATUS_LABELS[order.paymentStatus]}</b>
+              {order.paidAt ? (
+                <span className="text-muted-foreground">
+                  {" "}
+                  · {formatDateTime(order.paidAt)}
+                  {order.paymentSource === "COD" ? " (thu khi giao)" : ""}
+                </span>
+              ) : null}
+            </p>
+            {order.paymentMethod === "BANK_TRANSFER" && canMarkPaid ? (
+              <p className="text-muted-foreground">
+                Khách chọn chuyển khoản, nội dung CK là mã đơn <b className="text-foreground">{order.code}</b>.
+              </p>
+            ) : null}
+            {canMarkPaid ? (
+              <Button variant="outline" className="w-full" disabled={updating} onClick={() => setPendingPayment("PAID")}>
+                {PAYMENT_ACTIONS.PAID.label}
+              </Button>
+            ) : null}
+            {canRefund ? (
+              <Button variant="outline" className="w-full" disabled={updating} onClick={() => setPendingPayment("REFUNDED")}>
+                {PAYMENT_ACTIONS.REFUNDED.label}
+              </Button>
+            ) : null}
           </section>
 
           <section className="space-y-1 rounded-xl border border-border bg-background p-4 text-sm">
             <h3 className="mb-2 font-semibold">Tài khoản đặt hàng</h3>
-            {canSeeCustomers ? (
+            {!order.customer ? (
+              <p className="text-muted-foreground">Khách vãng lai (đặt bằng SĐT, không đăng nhập)</p>
+            ) : canSeeCustomers ? (
               <Link to={`/admin/customers/${order.customer.id}`} className="font-medium hover:underline">
                 {order.customer.fullName || order.customer.username}
               </Link>
             ) : (
               <p className="font-medium">{order.customer.fullName || order.customer.username}</p>
             )}
-            {order.customer.email ? <p className="text-muted-foreground">{order.customer.email}</p> : null}
+            {order.customer?.email ? <p className="text-muted-foreground">{order.customer.email}</p> : null}
           </section>
         </div>
       </div>
@@ -208,16 +315,66 @@ export default function AdminOrderDetail() {
               Đơn {order.code}. {pendingAction?.confirm?.description}
             </DialogDescription>
           </DialogHeader>
+          {pendingStatus === "CANCELLED" ? (
+            <fieldset className="space-y-2 text-sm">
+              <legend className="mb-1 font-medium">Lý do huỷ</legend>
+              {[...CANCEL_REASONS, OTHER_REASON].map((option) => (
+                <label key={option} className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="cancel-reason"
+                    value={option}
+                    checked={reason === option}
+                    onChange={() => setReason(option)}
+                  />
+                  {option}
+                </label>
+              ))}
+              {reason === OTHER_REASON ? (
+                <Input
+                  value={otherReason}
+                  maxLength={200}
+                  placeholder="Nhập lý do"
+                  aria-label="Lý do huỷ khác"
+                  onChange={(event) => setOtherReason(event.target.value)}
+                />
+              ) : null}
+              {order.paymentStatus === "PAID" ? (
+                <p role="alert" className="rounded-lg bg-warning-soft px-3 py-2 font-medium text-warning-text">
+                  Đơn đã thanh toán, nhớ đối soát và hoàn tiền cho khách.
+                </p>
+              ) : null}
+            </fieldset>
+          ) : null}
           <DialogFooter>
             <Button variant="outline" disabled={updating} onClick={() => setPendingStatus(null)}>
               Quay lại
             </Button>
             <Button
               variant={pendingAction?.variant ?? "default"}
-              disabled={updating}
+              disabled={updating || (pendingStatus === "CANCELLED" && !cancelReason)}
               onClick={() => changeStatus(pendingStatus)}
             >
               {updating ? "Đang cập nhật..." : pendingAction?.label}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(paymentAction)} onOpenChange={(open) => !open && setPendingPayment(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{paymentAction?.title}</DialogTitle>
+            <DialogDescription>
+              Đơn {order.code} · {formatPrice(order.total)}. {paymentAction?.description}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" disabled={updating} onClick={() => setPendingPayment(null)}>
+              Quay lại
+            </Button>
+            <Button disabled={updating} onClick={() => changePayment(pendingPayment)}>
+              {updating ? "Đang cập nhật..." : paymentAction?.label}
             </Button>
           </DialogFooter>
         </DialogContent>

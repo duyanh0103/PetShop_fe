@@ -26,8 +26,15 @@ export const adminService = {
     return response.data.data;
   },
 
-  async updateOrderStatus(id, status) {
-    const response = await api.patch(`/admin/orders/${id}/status`, { status });
+  // cancelReason is required when status is CANCELLED (S8-4).
+  async updateOrderStatus(id, status, cancelReason) {
+    const response = await api.patch(`/admin/orders/${id}/status`, { status, cancelReason });
+    return response.data.data;
+  },
+
+  // paymentStatus: "PAID" | "REFUNDED" (S8-5)
+  async updateOrderPayment(id, paymentStatus) {
+    const response = await api.patch(`/admin/orders/${id}/payment`, { paymentStatus });
     return response.data.data;
   },
 

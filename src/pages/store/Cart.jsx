@@ -202,7 +202,7 @@ export default function Cart() {
               <Link to="/checkout">Đặt hàng</Link>
             </Button>
           )}
-          <p className="text-center text-[13px] text-muted-foreground">Thanh toán khi nhận hàng (COD)</p>
+          <p className="text-center text-[13px] text-muted-foreground">Không cần đăng nhập · trả khi nhận hàng hoặc chuyển khoản</p>
         </aside>
       </div>
     </div>

@@ -157,6 +157,9 @@ export default function StoreHeader() {
           <NavLink to="/products" className={navLinkClassName}>
             Sản phẩm
           </NavLink>
+          <NavLink to="/tra-cuu-don" className={navLinkClassName}>
+            Tra cứu đơn
+          </NavLink>
         </nav>
 
         <SearchForm className="hidden min-w-0 flex-[1_1_260px] sm:block" />

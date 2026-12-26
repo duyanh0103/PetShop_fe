@@ -13,6 +13,7 @@ import Cart from "@/pages/store/Cart";
 import Checkout from "@/pages/store/Checkout";
 import Orders from "@/pages/store/Orders";
 import OrderDetail from "@/pages/store/OrderDetail";
+import OrderLookup from "@/pages/store/OrderLookup";
 import { CUSTOMER_ROLES } from "@/lib/roles";
 
 import ProtectedRoute from "./ProtectedRoute";
@@ -37,7 +38,9 @@ export default function StoreRoutes() {
         <Route path="products" element={<ProductList />} />
         <Route path="products/:id" element={<ProductDetail />} />
         <Route path="cart" element={<Cart />} />
-        <Route path="checkout" element={customerOnly(<Checkout />)} />
+        {/* Guests can check out (S8-1); Checkout itself turns admin accounts away. */}
+        <Route path="checkout" element={<Checkout />} />
+        <Route path="tra-cuu-don" element={<OrderLookup />} />
         <Route path="orders" element={customerOnly(<Orders />)} />
         <Route path="orders/:id" element={customerOnly(<OrderDetail />)} />
         <Route path="*" element={<StoreNotFound />} />

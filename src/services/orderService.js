@@ -10,9 +10,21 @@ export const orderService = {
     return response.data.data;
   },
 
-  // payload: { shippingName, shippingPhone, shippingAddress, note, expectedTotal }
+  // payload: { shippingName, shippingPhone, shippingAddress, note, paymentMethod, website, expectedTotal }
+  // Works without login (S8-1); a signed-in customer's order is linked to the account.
   async create(items, payload) {
     const response = await api.post("/orders", { ...payload, items: toItemsPayload(items) });
+    return response.data.data;
+  },
+
+  // S8-2: POST keeps the phone number out of URLs.
+  async lookup(code, phone) {
+    const response = await api.post("/orders/lookup", { code, phone });
+    return response.data.data;
+  },
+
+  async cancelByLookup(code, phone) {
+    const response = await api.post("/orders/lookup/cancel", { code, phone });
     return response.data.data;
   },
 

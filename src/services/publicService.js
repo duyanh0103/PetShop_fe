@@ -20,6 +20,12 @@ export const publicService = {
     };
   },
 
+  // { bankTransfer: { bankBin, bankName, accountNo, accountName } | null } (S8-7)
+  async getPaymentInfo() {
+    const response = await api.get("/public/payment-info");
+    return response.data.data;
+  },
+
   async getProductById(id) {
     const response = await api.get(`/public/products/${id}`);
     return response.data.data;

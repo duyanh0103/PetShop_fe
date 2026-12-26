@@ -24,10 +24,10 @@ import {
 import useListParams from "@/hooks/useListParams";
 import useRemoteData from "@/hooks/useRemoteData";
 import { formatDateTime, formatPrice } from "@/lib/format";
-import { ORDER_STATUS_OPTIONS } from "@/lib/orderStatus";
+import { autoCancelSoonLabel, ORDER_STATUS_OPTIONS, PAYMENT_STATUS_OPTIONS } from "@/lib/orderStatus";
 import adminService from "@/services/adminService";
 
-const FILTERS = ["status", "from", "to", "needsFlavorSplit"];
+const FILTERS = ["status", "from", "to", "needsFlavorSplit", "paymentStatus"];
 
 export default function Orders() {
   const navigate = useNavigate();
@@ -70,6 +70,23 @@ export default function Orders() {
             <SelectContent>
               <SelectItem value="all">Tất cả trạng thái</SelectItem>
               {ORDER_STATUS_OPTIONS.map(([value, label]) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select
+            value={filters.paymentStatus || "all"}
+            onValueChange={(value) => list.setFilter("paymentStatus", value === "all" ? "" : value)}
+          >
+            <SelectTrigger className="h-10 w-full md:w-[180px]" aria-label="Lọc theo thanh toán">
+              <SelectValue placeholder="Mọi thanh toán" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Mọi thanh toán</SelectItem>
+              {PAYMENT_STATUS_OPTIONS.map(([value, label]) => (
                 <SelectItem key={value} value={value}>
                   {label}
                 </SelectItem>
@@ -145,38 +162,54 @@ export default function Orders() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  data.items.map((order) => (
-                    <TableRow
-                      key={order.id}
-                      className="cursor-pointer"
-                      onClick={() => navigate(`/admin/orders/${order.id}`)}
-                    >
-                      <TableCell>
-                        <Link
-                          to={`/admin/orders/${order.id}`}
-                          className="font-semibold hover:underline"
-                          onClick={(event) => event.stopPropagation()}
-                        >
-                          {order.code}
-                        </Link>
-                      </TableCell>
-                      <TableCell>
-                        <p className="font-medium">{order.shippingName}</p>
-                        <p className="text-sm text-muted-foreground">{order.shippingPhone}</p>
-                      </TableCell>
-                      <TableCell>{formatDateTime(order.createdAt)}</TableCell>
-                      <TableCell>{order.items.reduce((sum, item) => sum + item.quantity, 0)}</TableCell>
-                      <TableCell className="text-right font-medium">{formatPrice(order.total)}</TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1.5">
-                          <OrderStatusBadge status={order.status} />
-                          {order.needsFlavorSplit && order.status !== "CANCELLED" ? (
-                            <StatusBadge tone="pending">Cần chia vị</StatusBadge>
-                          ) : null}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
+                  data.items.map((order) => {
+                    const soon = autoCancelSoonLabel(order.autoCancelAt);
+
+                    return (
+                      <TableRow
+                        key={order.id}
+                        className="cursor-pointer"
+                        onClick={() => navigate(`/admin/orders/${order.id}`)}
+                      >
+                        <TableCell>
+                          <Link
+                            to={`/admin/orders/${order.id}`}
+                            className="font-semibold hover:underline"
+                            onClick={(event) => event.stopPropagation()}
+                          >
+                            {order.code}
+                          </Link>
+                        </TableCell>
+                        <TableCell>
+                          <p className="font-medium">{order.shippingName}</p>
+                          <p className="text-sm text-muted-foreground">{order.shippingPhone}</p>
+                        </TableCell>
+                        <TableCell>{formatDateTime(order.createdAt)}</TableCell>
+                        <TableCell>{order.items.reduce((sum, item) => sum + item.quantity, 0)}</TableCell>
+                        <TableCell className="text-right font-medium">{formatPrice(order.total)}</TableCell>
+                        <TableCell>
+                          <div className="flex flex-wrap gap-1.5">
+                            <OrderStatusBadge status={order.status} />
+                            {order.needsFlavorSplit && order.status !== "CANCELLED" ? (
+                              <StatusBadge tone="pending">Cần chia vị</StatusBadge>
+                            ) : null}
+                            {soon ? <StatusBadge tone="locked">{soon}</StatusBadge> : null}
+                            {order.paymentStatus === "PAID" ? (
+                              <StatusBadge tone="completed">Đã thanh toán</StatusBadge>
+                            ) : null}
+                            {order.paymentStatus === "REFUNDED" ? (
+                              <StatusBadge tone="cancelled">Đã hoàn tiền</StatusBadge>
+                            ) : null}
+                            {order.paymentMethod === "BANK_TRANSFER" &&
+                            order.paymentStatus === "UNPAID" &&
+                            order.status !== "CANCELLED" ? (
+                              <StatusBadge tone="shipping">Khách chọn CK</StatusBadge>
+                            ) : null}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
                 )}
               </TableBody>
             </Table>

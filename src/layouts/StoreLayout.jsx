@@ -34,6 +34,9 @@ export default function StoreLayout() {
           <Link to="/products" className="text-[#b9dafb] hover:text-white">
             Sản phẩm
           </Link>
+          <Link to="/tra-cuu-don" className="text-[#b9dafb] hover:text-white">
+            Tra cứu đơn hàng
+          </Link>
           <a href={HOTLINE_TEL} className="text-[#b9dafb] hover:text-white">
             Hotline / Zalo {HOTLINE}
           </a>

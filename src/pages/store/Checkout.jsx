@@ -1,14 +1,19 @@
 import { useState } from "react";
-import { Banknote } from "lucide-react";
+import { Banknote, Landmark } from "lucide-react";
 import PawIcon from "@/components/brand/PawIcon";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 
 import OrderSummary from "@/components/store/OrderSummary";
 import { Button } from "@/components/ui/button";
+import useRemoteData from "@/hooks/useRemoteData";
 import { formatPrice } from "@/lib/format";
+import { LAST_ORDER_KEY } from "@/lib/orderStatus";
+import { normalizePhone } from "@/lib/phone";
+import { isAdminRole } from "@/lib/roles";
 import { zodResolver } from "@/lib/zodResolver";
 import orderService from "@/services/orderService";
+import publicService from "@/services/publicService";
 import useAuthStore from "@/store/authStore";
 import useCartStore from "@/store/cartStore";
 
@@ -17,7 +22,22 @@ import checkoutSchema from "./checkoutSchema";
 import useCartQuote from "./hooks/useCartQuote";
 import { imageUrl } from "@/lib/image";
 
-const FORM_FIELDS = new Set(["shippingName", "shippingPhone", "shippingAddress", "note"]);
+const FORM_FIELDS = new Set(["shippingName", "shippingPhone", "shippingAddress", "note", "paymentMethod"]);
+
+const PAYMENT_OPTIONS = [
+  {
+    value: "COD",
+    icon: Banknote,
+    title: "Thanh toán khi nhận hàng (COD)",
+    text: "Bạn trả tiền mặt cho shipper khi nhận được hàng.",
+  },
+  {
+    value: "BANK_TRANSFER",
+    icon: Landmark,
+    title: "Chuyển khoản",
+    text: "Sau khi đặt, web hiện số tài khoản và mã QR. Shop xác nhận đơn khi nhận được tiền.",
+  },
+];
 
 export default function Checkout() {
   const navigate = useNavigate();
@@ -25,6 +45,9 @@ export default function Checkout() {
   const items = useCartStore((state) => state.items);
   const clearCart = useCartStore((state) => state.clear);
   const { quote, updating, error, refetch } = useCartQuote(items);
+  // The transfer option only exists once the shop set its account on the server (S8-7 AC1).
+  const { data: paymentInfo } = useRemoteData("payment-info", () => publicService.getPaymentInfo());
+  const paymentOptions = PAYMENT_OPTIONS.filter((option) => option.value === "COD" || paymentInfo?.bankTransfer);
   const [serverError, setServerError] = useState("");
   // A 409 means price or stock moved; the design shows that as a yellow notice up top.
   const [quoteChanged, setQuoteChanged] = useState(false);
@@ -35,6 +58,7 @@ export default function Checkout() {
     register,
     handleSubmit,
     setError,
+    control,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(checkoutSchema),
@@ -43,13 +67,19 @@ export default function Checkout() {
       shippingPhone: user?.phone ?? "",
       shippingAddress: "",
       note: "",
+      paymentMethod: "COD",
+      website: "",
     },
     mode: "onTouched",
   });
 
-  if (items.length === 0 && !placed) {
+  const paymentMethod = useWatch({ control, name: "paymentMethod" });
+
+  // Admin accounts cannot buy; /cart says why.
+  if ((items.length === 0 && !placed) || isAdminRole(user?.role)) {
     return <Navigate to="/cart" replace />;
   }
+
 
   const canSubmit = Boolean(quote?.canCheckout) && !updating && !error && !isSubmitting && !placed;
 
@@ -62,11 +92,22 @@ export default function Checkout() {
       const mixCounts = new Map(quote.items.map((line) => [line.productId, line.mixFlavorCount]));
       const order = await orderService.create(
         items.map((item) => ({ ...item, mixFlavorCount: mixCounts.get(item.productId) })),
-        { ...values, expectedTotal: quote.total }
+        { ...values, shippingPhone: normalizePhone(values.shippingPhone), expectedTotal: quote.total }
       );
       setPlaced(true);
       clearCart();
-      navigate(`/orders/${order.id}`, { replace: true, state: { justPlaced: true } });
+
+      if (user?.role === "CUSTOMER") {
+        navigate(`/orders/${order.id}`, { replace: true, state: { justPlaced: true } });
+        return;
+      }
+
+      try {
+        localStorage.setItem(LAST_ORDER_KEY, JSON.stringify({ code: order.code, phone: order.shippingPhone }));
+      } catch {
+        // Storage blocked: the lookup form just starts empty next time.
+      }
+      navigate("/tra-cuu-don", { replace: true, state: { order } });
     } catch (submitError) {
       const data = submitError.response?.data;
 
@@ -143,15 +184,34 @@ export default function Checkout() {
             />
           </section>
 
-          <section className="flex items-center gap-3.5 rounded-3xl bg-pastel p-5">
-            <span className="flex size-[52px] shrink-0 items-center justify-center rounded-2xl bg-card text-primary">
-              <Banknote className="size-6" aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="font-sans text-[17px] font-bold">Thanh toán khi nhận hàng (COD)</h2>
-              <p className="mt-1 text-body">Bạn trả tiền mặt cho shipper khi nhận được hàng. Không cần nhập thẻ.</p>
-            </div>
-          </section>
+          <fieldset className="flex flex-col gap-3 rounded-3xl border-[1.5px] border-border bg-card p-5">
+            <legend className="float-left mb-1 font-heading text-[22px] font-extrabold">Thanh toán</legend>
+            {paymentOptions.map(({ value, icon: Icon, title, text }) => (
+              <label
+                key={value}
+                className={
+                  paymentMethod === value
+                    ? "flex cursor-pointer items-center gap-3.5 rounded-2xl border-[1.5px] border-primary bg-pastel p-4"
+                    : "flex cursor-pointer items-center gap-3.5 rounded-2xl border-[1.5px] border-border p-4 hover:bg-muted"
+                }
+              >
+                <input type="radio" value={value} className="size-4 accent-primary" {...register("paymentMethod")} />
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-card text-primary">
+                  <Icon className="size-5" aria-hidden="true" />
+                </span>
+                <span>
+                  <span className="block font-bold">{title}</span>
+                  <span className="mt-0.5 block text-sm text-body">{text}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+
+          {/* Honeypot: off-screen and skipped by keyboard and screen readers; bots fill every field. */}
+          <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+            <label htmlFor="website">Website</label>
+            <input id="website" type="text" tabIndex={-1} autoComplete="off" {...register("website")} />
+          </div>
         </div>
 
         <aside className="flex flex-[1_1_340px] flex-col gap-3 rounded-3xl border-[1.5px] border-border bg-card p-5 lg:sticky lg:top-24">
