@@ -11,6 +11,8 @@ import {
 import ImageUrlField from "@/components/common/ImageUrlField";
 
 import { SKU_STANDARD } from "../schemas/productSchema";
+import ProductExtraImagesField from "./ProductExtraImagesField";
+import ProductPackagingFields from "./ProductPackagingFields";
 
 function FieldError({ message }) {
   if (!message) {
@@ -287,6 +289,12 @@ export default function ProductFormFields({
         />
         <FieldError message={errors.description?.message} />
       </div>
+
+      <div className="h-[1.5px] bg-border" />
+
+      <ProductExtraImagesField control={control} error={errors.images} disabled={disabled} />
+
+      <ProductPackagingFields control={control} register={register} errors={errors} disabled={disabled} />
     </div>
   );
 }

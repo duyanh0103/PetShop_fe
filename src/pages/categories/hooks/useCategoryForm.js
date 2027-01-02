@@ -14,6 +14,10 @@ const defaultCategoryFormValues = {
   sortOrder: 0,
   type: "CATEGORY",
   isActive: true,
+  origin: "",
+  responsibleName: "",
+  responsibleAddress: "",
+  grabCategoryId: "",
 };
 
 function normalizeDefaultValues(defaultValues) {
@@ -72,6 +76,11 @@ export function useCategoryForm({ defaultValues, onSubmit, loading = false }) {
       slug: values.slug ? values.slug : undefined,
       description: values.description || undefined,
       imageUrl: values.imageUrl || undefined,
+      // null clears on edit; each type keeps only its own extra fields.
+      origin: values.type === "BRAND" ? values.origin || null : null,
+      responsibleName: values.type === "BRAND" ? values.responsibleName || null : null,
+      responsibleAddress: values.type === "BRAND" ? values.responsibleAddress || null : null,
+      grabCategoryId: values.type === "CATEGORY" ? values.grabCategoryId || null : null,
     };
 
     await onSubmit?.(payload);

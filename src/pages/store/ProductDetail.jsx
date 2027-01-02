@@ -2,16 +2,15 @@ import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
-import PawIcon from "@/components/brand/PawIcon";
 import { EmptyState, ErrorState } from "@/components/store/ProductGrid";
 import QuantityPicker from "@/components/store/QuantityPicker";
 import VariantPicker from "@/components/store/VariantPicker";
+import ProductGallery from "@/components/store/ProductGallery";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
 import useCartStore from "@/store/cartStore";
 
 import { usePublicProduct } from "./hooks/useStoreCatalog";
-import { imageUrl } from "@/lib/image";
 
 function DetailSkeleton() {
   return (
@@ -119,14 +118,8 @@ function ProductDetailContent({ product, switching, onSelectVariant }) {
       </nav>
 
       <div className="flex flex-wrap items-start gap-8">
-        <div className="aspect-square w-full max-w-[520px] flex-[1_1_380px] overflow-hidden rounded-[28px] bg-pastel">
-          {product.imageUrl ? (
-            <img src={imageUrl(product.imageUrl, 900)} alt={product.name} className="h-full w-full object-cover" />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center text-[#8cc2fa]">
-              <PawIcon size={120} />
-            </div>
-          )}
+        <div className="w-full max-w-[520px] flex-[1_1_380px]">
+          <ProductGallery name={product.name} images={[product.imageUrl, ...(product.images ?? [])].filter(Boolean)} />
         </div>
 
         <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-4">

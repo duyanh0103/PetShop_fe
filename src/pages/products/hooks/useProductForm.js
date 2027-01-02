@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 
-import productSchema, { createProductSchema } from "@/pages/products/schemas/productSchema";
+import productSchema, { createProductSchema, toPackageNumber } from "@/pages/products/schemas/productSchema";
 import { zodResolver } from "@/lib/zodResolver";
 
 const defaultProductFormValues = {
@@ -14,8 +14,16 @@ const defaultProductFormValues = {
   flavor: "",
   groupName: "",
   imageUrl: "",
+  images: [],
+  gtin: "",
+  lengthCm: "",
+  widthCm: "",
+  heightCm: "",
+  weightKg: "",
   isActive: true,
 };
+
+const PACKAGE_FIELDS = ["lengthCm", "widthCm", "heightCm", "weightKg"];
 
 function parseNumericValue(value) {
   if (value === null || value === undefined || value === "") {
@@ -38,6 +46,9 @@ function normalizeDefaultValues(defaultValues) {
     flavor: defaultValues?.flavor ?? "",
     groupName: defaultValues?.groupName ?? "",
     imageUrl: defaultValues?.imageUrl ?? "",
+    images: defaultValues?.images ?? [],
+    gtin: defaultValues?.gtin ?? "",
+    ...Object.fromEntries(PACKAGE_FIELDS.map((key) => [key, defaultValues?.[key] == null ? "" : String(defaultValues[key])])),
     isActive: defaultValues?.isActive ?? true,
   };
 }
@@ -78,6 +89,8 @@ export function useProductForm({
       // null, not undefined, so clearing the field on edit actually clears it.
       flavor: values.flavor || null,
       groupName: values.groupName || null,
+      gtin: values.gtin || null,
+      ...Object.fromEntries(PACKAGE_FIELDS.map((key) => [key, toPackageNumber(values[key])])),
     };
 
     await onSubmit?.(normalizedValues);

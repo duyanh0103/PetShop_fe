@@ -37,12 +37,28 @@ export default function ProductTable({
   onDelete,
   onToggleStatus,
   togglingId,
+  selectedIds,
+  onToggleSelect,
+  onToggleSelectPage,
 }) {
+  const selectable = Boolean(selectedIds);
+  const pageSelected = selectable && products.length > 0 && products.every((product) => selectedIds.has(product.id));
   return (
     <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
       <Table>
         <TableHeader>
           <TableRow>
+            {selectable ? (
+              <TableHead className="w-10">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-primary"
+                  aria-label="Chọn cả trang"
+                  checked={pageSelected}
+                  onChange={(event) => onToggleSelectPage?.(products, event.target.checked)}
+                />
+              </TableHead>
+            ) : null}
             <TableHead className="w-[320px]">Sản phẩm</TableHead>
             <TableHead>Danh mục</TableHead>
             <TableHead>Giá</TableHead>
@@ -54,7 +70,7 @@ export default function ProductTable({
         <TableBody>
           {products.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={6} className="h-24 text-center text-sm text-slate-500">
+              <TableCell colSpan={selectable ? 7 : 6} className="h-24 text-center text-sm text-slate-500">
                 Không có dữ liệu
               </TableCell>
             </TableRow>
@@ -63,7 +79,18 @@ export default function ProductTable({
               const status = getStatusInfo(product);
 
               return (
-                <TableRow key={product.id}>
+                <TableRow key={product.id} className={selectable && selectedIds.has(product.id) ? "bg-muted/50" : undefined}>
+                  {selectable ? (
+                    <TableCell>
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-primary"
+                        aria-label={`Chọn ${product.name}`}
+                        checked={selectedIds.has(product.id)}
+                        onChange={() => onToggleSelect?.(product)}
+                      />
+                    </TableCell>
+                  ) : null}
                   <TableCell>
                     <div className="flex items-center gap-3">
                       {product.imageUrl ? (

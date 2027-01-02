@@ -107,6 +107,10 @@ export default function Categories() {
           sortOrder: selectedCategory.sortOrder ?? 0,
           type: selectedCategory.type ?? "CATEGORY",
           isActive: selectedCategory.isActive,
+          origin: selectedCategory.origin ?? "",
+          responsibleName: selectedCategory.responsibleName ?? "",
+          responsibleAddress: selectedCategory.responsibleAddress ?? "",
+          grabCategoryId: selectedCategory.grabCategoryId ?? "",
         } : undefined}
         onSubmit={handleSubmitCategory}
         loading={submitting}

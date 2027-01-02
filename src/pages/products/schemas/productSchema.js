@@ -4,6 +4,21 @@ import { z } from "zod";
 // SKU format (uppercase/hyphen, 3-30 chars) is a stricter client-side UX
 // convention on top of the backend's more permissive "1-100 chars" rule —
 // the backend doesn't forbid it, so this is safe to keep.
+export const MAX_EXTRA_IMAGES = 8;
+
+export const toPackageNumber = (value) => {
+  const text = String(value ?? "").trim().replace(",", ".");
+  return text === "" ? null : Number(text);
+};
+
+const packageSizeField = z
+  .string()
+  .trim()
+  .refine((value) => {
+    const number = toPackageNumber(value);
+    return number === null || (Number.isFinite(number) && number > 0);
+  }, "Phải lớn hơn 0");
+
 const productSchema = z.object({
   productName: z.string().trim().min(1, "Vui lòng nhập tên sản phẩm"),
   sku: z
@@ -55,6 +70,16 @@ const productSchema = z.object({
   flavor: z.string().trim().max(100, "Vị tối đa 100 ký tự").optional().or(z.literal("")),
   groupName: z.string().trim().max(255, "Tên nhóm tối đa 255 ký tự").optional().or(z.literal("")),
   imageUrl: z.string().trim().max(1000).optional().or(z.literal("")),
+  images: z.array(z.string().trim().min(1)).max(MAX_EXTRA_IMAGES, `Tối đa ${MAX_EXTRA_IMAGES} ảnh phụ`).default([]),
+  // Sprint 10: kept as text in the form so "0,07" can be typed; toPackageNumber() converts on submit.
+  gtin: z
+    .string()
+    .trim()
+    .refine((value) => value === "" || /^\d{8,14}$/.test(value), "Mã vạch chỉ gồm 8–14 chữ số"),
+  lengthCm: packageSizeField,
+  widthCm: packageSizeField,
+  heightCm: packageSizeField,
+  weightKg: packageSizeField,
   isActive: z.boolean().default(true),
 });
 

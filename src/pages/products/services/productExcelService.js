@@ -1,4 +1,4 @@
-import { SKU_STANDARD, SKU_STANDARD_MESSAGE } from "../schemas/productSchema";
+import { MAX_EXTRA_IMAGES, SKU_STANDARD, SKU_STANDARD_MESSAGE, toPackageNumber } from "../schemas/productSchema";
 
 // exceljs is ~1MB, so it is loaded only when an admin actually imports or exports.
 const loadExcelJS = () => import("exceljs").then((module) => module.default);
@@ -15,7 +15,15 @@ const COLUMNS = [
   { header: "Ảnh (URL)", key: "imageUrl", width: 40 },
   { header: "Vị", key: "flavor", width: 20 },
   { header: "Tên nhóm", key: "groupName", width: 40 },
+  // Sprint 10: what the Grab export needs. Optional; a missing column is simply not sent.
+  { header: "Mã vạch", key: "gtin", width: 16 },
+  { header: "Dài (cm)", key: "lengthCm", width: 10 },
+  { header: "Rộng (cm)", key: "widthCm", width: 10 },
+  { header: "Cao (cm)", key: "heightCm", width: 10 },
+  { header: "Cân nặng (kg)", key: "weightKg", width: 12 },
+  { header: "Ảnh phụ (URL)", key: "images", width: 60 },
 ];
+const PACKAGE_KEYS = ["lengthCm", "widthCm", "heightCm", "weightKg"];
 const YES = ["co", "có", "x", "1", "true", "yes"];
 const NO = ["khong", "không", "0", "false", "no"];
 
@@ -49,6 +57,8 @@ function addProductSheet(workbook) {
   const sheet = workbook.addWorksheet(SHEET_NAME);
   sheet.columns = COLUMNS;
   sheet.getRow(1).font = { bold: true };
+  // Text, so Excel keeps a 13-digit barcode instead of showing 6.97663E+12.
+  sheet.getColumn("gtin").numFmt = "@";
   return sheet;
 }
 
@@ -66,6 +76,11 @@ async function downloadTemplate(categories = []) {
     isActive: "Có",
     flavor: "Gà tây & Dừa",
     groupName: "Pate Bite of Wild Goat Milk cho mèo - 70g",
+    gtin: "6976632562091",
+    lengthCm: 14,
+    widthCm: 9,
+    heightCm: 2,
+    weightKg: 0.07,
   });
   sheet.addRow({
     sku: "BOW70_MIX_12",
@@ -90,13 +105,16 @@ async function downloadTemplate(categories = []) {
     ["Mô tả, Ảnh (URL)", "Không bắt buộc."],
     ["Vị", "Không bắt buộc. Tên vị hiện trên nút chọn vị, VD: Cá ngừ & Dứa. Để trống ở dòng MIX."],
     ["Tên nhóm", "Không bắt buộc. Tên chung của các SKU cùng mã nhóm (phần trước dấu _ đầu tiên), hiện trên thẻ sản phẩm."],
+    ["Mã vạch", "Không bắt buộc. 8–14 chữ số (EAN/UPC), để trống nếu không có."],
+    ["Dài, Rộng, Cao (cm), Cân nặng (kg)", "Không bắt buộc. Kích thước/cân nặng sau đóng gói, số > 0. Cần khi xuất file Grab."],
+    ["Ảnh phụ (URL)", "Không bắt buộc. Tối đa 8 link, cách nhau bằng dấu phẩy. Ảnh chính vẫn ở cột Ảnh (URL)."],
     ["Cột khác", "Bị bỏ qua. Hệ thống đọc cột theo tên tiêu đề ở dòng 1, không theo thứ tự."],
     [],
     ["Danh mục hiện có", ""],
     ...categories.map((category) => [category.name, category.type === "BRAND" ? "Thương hiệu" : "Danh mục"]),
   ]);
   guide.getRow(1).font = { bold: true };
-  guide.getRow(12).font = { bold: true };
+  guide.getRow(15).font = { bold: true };
 
   await downloadWorkbook(workbook, "mau-nhap-san-pham.xlsx");
 }
@@ -117,6 +135,9 @@ async function exportProducts(products) {
       imageUrl: product.imageUrl ?? "",
       flavor: product.flavor ?? "",
       groupName: product.groupName ?? "",
+      gtin: product.gtin ?? "",
+      ...Object.fromEntries(PACKAGE_KEYS.map((key) => [key, product[key] ?? ""])),
+      images: (product.images ?? []).join(", "),
     });
   });
 
@@ -145,10 +166,11 @@ async function parseExcelFile(file) {
     throw new Error(`Thiếu cột: ${missing.map((column) => column.header).join(", ")}. Vui lòng dùng file mẫu.`);
   }
 
+  const present = new Set(Object.keys(columnIndex));
   const rows = [];
   sheet.eachRow({ includeEmpty: false }, (row, rowNumber) => {
     if (rowNumber === 1) return;
-    const record = { rowNumber };
+    const record = { rowNumber, present };
     COLUMNS.forEach((column) => {
       record[column.key] = columnIndex[column.key] ? cellText(row.getCell(columnIndex[column.key]).value) : "";
     });
@@ -184,6 +206,12 @@ function validateRows(rows, categories = []) {
     if (row.price === "" || !Number.isFinite(price) || price < 0) return fail("Giá phải là số >= 0.");
     if (!Number.isInteger(quantity) || quantity < 0) return fail("Số lượng phải là số nguyên >= 0.");
     if (activeKey && !YES.includes(activeKey) && !NO.includes(activeKey)) return fail('Cột "Đang bán" chỉ nhận Có hoặc Không.');
+    if (row.gtin && !/^\d{8,14}$/.test(row.gtin)) return fail("Mã vạch chỉ gồm 8–14 chữ số.");
+    const sizes = Object.fromEntries(PACKAGE_KEYS.map((key) => [key, toPackageNumber(row[key])]));
+    const badSize = PACKAGE_KEYS.find((key) => sizes[key] !== null && !(Number.isFinite(sizes[key]) && sizes[key] > 0));
+    if (badSize) return fail(`${COLUMNS.find((column) => column.key === badSize).header} phải là số > 0.`);
+    const images = row.images.split(",").map((value) => value.trim()).filter(Boolean);
+    if (images.length > MAX_EXTRA_IMAGES) return fail(`Tối đa ${MAX_EXTRA_IMAGES} ảnh phụ.`);
     if (seenSkus.has(sku)) return fail(`SKU ${sku} bị trùng trong file.`);
     seenSkus.add(sku);
 
@@ -200,6 +228,10 @@ function validateRows(rows, categories = []) {
         imageUrl: row.imageUrl || null,
         flavor: row.flavor || null,
         groupName: row.groupName || null,
+        // Only columns the file has, so an old template leaves these to the API defaults.
+        ...(row.present?.has("gtin") ? { gtin: row.gtin || null } : {}),
+        ...Object.fromEntries(PACKAGE_KEYS.filter((key) => row.present?.has(key)).map((key) => [key, sizes[key]])),
+        ...(row.present?.has("images") ? { images } : {}),
       },
     });
   });

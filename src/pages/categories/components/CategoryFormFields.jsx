@@ -1,4 +1,4 @@
-import { Controller } from "react-hook-form";
+import { Controller, useWatch } from "react-hook-form";
 
 import { Input } from "@/components/ui/input";
 import {
@@ -9,6 +9,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import ImageUrlField from "@/components/common/ImageUrlField";
+
+import GrabCategoryPicker from "./GrabCategoryPicker";
+
+const BRAND_FIELDS = [
+  { name: "origin", label: "Xuất xứ", placeholder: "VD: Thái Lan" },
+  { name: "responsibleName", label: "Đơn vị chịu trách nhiệm", placeholder: "VD: Công ty TNHH Petour Việt Nam" },
+];
 
 function FieldError({ message }) {
   if (!message) return null;
@@ -31,6 +38,8 @@ export default function CategoryFormFields({
   disabled = false,
   slugPreview = "",
 }) {
+  const type = useWatch({ control, name: "type" });
+
   return (
     <div className="space-y-6">
       <div className="grid gap-5 lg:grid-cols-2">
@@ -120,6 +129,47 @@ export default function CategoryFormFields({
             </div>
           )}
         />
+
+        {type === "BRAND" ? (
+          <div className="space-y-4 rounded-xl border-[1.5px] border-border bg-muted/30 p-3.5 lg:col-span-2">
+            <div className="grid gap-4 lg:grid-cols-2">
+              {BRAND_FIELDS.map((field) => (
+                <div key={field.name} className="space-y-2">
+                  <FormLabel htmlFor={`category-${field.name}`}>{field.label}</FormLabel>
+                  <Input
+                    id={`category-${field.name}`}
+                    placeholder={field.placeholder}
+                    disabled={disabled}
+                    {...register(field.name)}
+                  />
+                  <FieldError message={errors[field.name]?.message} />
+                </div>
+              ))}
+            </div>
+            <div className="space-y-2">
+              <FormLabel htmlFor="category-responsibleAddress">Địa chỉ đơn vị chịu trách nhiệm</FormLabel>
+              <Input id="category-responsibleAddress" disabled={disabled} {...register("responsibleAddress")} />
+              <FieldError message={errors.responsibleAddress?.message} />
+            </div>
+            <p className="text-[13px] text-muted-foreground">Thông tin này được thêm vào mô tả sản phẩm khi xuất sang Grab.</p>
+          </div>
+        ) : (
+          <div className="lg:col-span-2">
+            <Controller
+              control={control}
+              name="grabCategoryId"
+              render={({ field }) => (
+                <GrabCategoryPicker
+                  id="category-grab"
+                  value={field.value}
+                  onChange={field.onChange}
+                  disabled={disabled}
+                  error={errors.grabCategoryId}
+                />
+              )}
+            />
+          </div>
+        )}
 
         <div className="lg:col-span-2">
           <ImageUrlField

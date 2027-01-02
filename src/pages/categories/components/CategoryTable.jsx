@@ -64,7 +64,16 @@ export default function CategoryTable({
                     </div>
                   </div>
                 </TableCell>
-                <TableCell>{category.type === "BRAND" ? "Thương hiệu" : "Danh mục"}</TableCell>
+                <TableCell>
+                  <div className="flex flex-col items-start gap-1">
+                    {category.type === "BRAND" ? "Thương hiệu" : "Danh mục"}
+                    {category.type !== "BRAND" && !category.grabCategoryId ? (
+                      <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-bold text-warning-text">
+                        Chưa ghép Grab
+                      </span>
+                    ) : null}
+                  </div>
+                </TableCell>
                 <TableCell className="max-w-[320px] truncate text-sm text-slate-600">
                   {category.description || "—"}
                 </TableCell>

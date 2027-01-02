@@ -1,4 +1,4 @@
-import { Download, Plus, Upload } from "lucide-react";
+import { Download, Package, Plus, Upload } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +28,9 @@ export default function ProductToolbar({
   onImport,
   onExport,
   exporting = false,
+  onGrabExport,
+  selectedCount = 0,
+  onClearSelection,
 }) {
   return (
     <section className="rounded-xl border border-border/60 bg-background/95 p-4 shadow-sm sm:p-5">
@@ -50,12 +53,27 @@ export default function ProductToolbar({
             <Download className="size-4" />
             {exporting ? "Đang xuất..." : "Xuất Excel"}
           </Button>
+          {onGrabExport ? (
+            <Button type="button" variant="outline" onClick={onGrabExport} className="h-10 gap-2">
+              <Package className="size-4" />
+              Xuất file Grab
+            </Button>
+          ) : null}
           <Button type="button" onClick={onAddProduct} className="h-10 gap-2">
             <Plus className="size-4" />
             Thêm sản phẩm
           </Button>
         </div>
       </div>
+
+      {selectedCount > 0 ? (
+        <div className="mt-4 flex items-center gap-3 text-sm">
+          <span className="font-bold text-primary">Đã chọn {selectedCount}</span>
+          <Button type="button" variant="secondary" size="sm" onClick={onClearSelection}>
+            Bỏ chọn
+          </Button>
+        </div>
+      ) : null}
 
       <div className="mt-5 flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
         <div className="w-full md:flex-1 md:min-w-[220px]">

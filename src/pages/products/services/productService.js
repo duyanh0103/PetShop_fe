@@ -50,6 +50,17 @@ export const productService = {
     return response.data.data;
   },
 
+  // Every product, not just one page (the API caps limit at 100).
+  async getAllProducts(query = {}) {
+    const all = [];
+    for (let page = 1, totalPages = 1; page <= totalPages; page += 1) {
+      const { items, pagination } = await this.getProducts({ ...query, page, limit: 100 });
+      all.push(...items);
+      totalPages = pagination.totalPages;
+    }
+    return all;
+  },
+
   async deleteProduct(id) {
     await api.delete(`/products/${id}`);
     return id;

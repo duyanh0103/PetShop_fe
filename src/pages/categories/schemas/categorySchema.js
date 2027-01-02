@@ -21,6 +21,11 @@ const categorySchema = z.object({
   }, z.number({ error: "Thứ tự sắp xếp phải là số" }).int("Thứ tự sắp xếp phải là số nguyên")),
   type: z.enum(["CATEGORY", "BRAND"]).default("CATEGORY"),
   isActive: z.boolean().default(true),
+  // Sprint 10: brand info (BRAND) and Grab category (CATEGORY), used by the Grab export.
+  origin: z.string().trim().max(255).optional().or(z.literal("")),
+  responsibleName: z.string().trim().max(255).optional().or(z.literal("")),
+  responsibleAddress: z.string().trim().max(500).optional().or(z.literal("")),
+  grabCategoryId: z.string().trim().optional().or(z.literal("")),
 });
 
 export default categorySchema;

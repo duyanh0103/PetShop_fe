@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import ProductToolbar from "./components/ProductToolbar";
 import ProductTable from "./components/ProductTable";
@@ -6,6 +6,7 @@ import ProductPagination from "./components/ProductPagination";
 import ProductDialog from "./components/ProductDialog";
 import ProductDeleteDialog from "./components/ProductDeleteDialog";
 import ProductImportDialog from "./components/ProductImportDialog";
+import GrabExportDialog from "./components/GrabExportDialog";
 import productService from "./services/productService";
 import productExcelService from "./services/productExcelService";
 import useProductDialog from "./hooks/useProductDialog";
@@ -13,12 +14,19 @@ import useProducts from "./hooks/useProducts";
 import useProductMutations from "./hooks/useProductMutations";
 import useCategoryOptions from "./hooks/useCategoryOptions";
 import { useToast } from "@/components/ui/toast";
+import useAuthStore from "@/store/authStore";
 
 export default function Products() {
   const [submitting, setSubmitting] = useState(false);
   const [togglingId, setTogglingId] = useState(null);
   const [importOpen, setImportOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [grabOpen, setGrabOpen] = useState(false);
+  // Kept across pages and filters so a Grab export can pick products from anywhere in the list.
+  const [selected, setSelected] = useState(() => new Map());
+  const selectedIds = useMemo(() => new Set(selected.keys()), [selected]);
+  const selectedProducts = useMemo(() => [...selected.values()], [selected]);
+  const canManage = useAuthStore((state) => state.user?.role !== "STAFF");
   const dialog = useProductDialog();
   const { open, mode, selectedProduct, openCreateDialog, openEditDialog, closeDialog } = dialog;
   const { toast } = useToast();
@@ -66,6 +74,12 @@ export default function Products() {
         flavor: data.flavor,
         groupName: data.groupName,
         imageUrl: data.imageUrl,
+        images: data.images,
+        gtin: data.gtin,
+        lengthCm: data.lengthCm,
+        widthCm: data.widthCm,
+        heightCm: data.heightCm,
+        weightKg: data.weightKg,
         isActive: data.isActive,
       };
 
@@ -88,17 +102,10 @@ export default function Products() {
     }
   };
 
-  // Exports every product, not just the current page (the API caps limit at 100).
   const handleExport = async () => {
     try {
       setExporting(true);
-      const all = [];
-      for (let exportPage = 1, totalPages = 1; exportPage <= totalPages; exportPage += 1) {
-        const { items, pagination } = await productService.getProducts({ page: exportPage, limit: 100 });
-        all.push(...items);
-        totalPages = pagination.totalPages;
-      }
-      await productExcelService.exportProducts(all);
+      await productExcelService.exportProducts(await productService.getAllProducts());
     } catch (err) {
       toast({
         title: "Không thể xuất Excel.",
@@ -137,7 +144,20 @@ export default function Products() {
         onImport={() => setImportOpen(true)}
         onExport={handleExport}
         exporting={exporting}
+        onGrabExport={canManage ? () => setGrabOpen(true) : undefined}
+        selectedCount={selected.size}
+        onClearSelection={() => setSelected(new Map())}
       />
+
+      {/* Mounted only while open, so every opening starts from a fresh check. */}
+      {grabOpen ? (
+        <GrabExportDialog
+          open
+          onOpenChange={setGrabOpen}
+          selectedProducts={selectedProducts}
+          onEditProduct={openEditDialog}
+        />
+      ) : null}
 
       <ProductImportDialog
         open={importOpen}
@@ -167,6 +187,12 @@ export default function Products() {
           flavor: selectedProduct.flavor ?? "",
           groupName: selectedProduct.groupName ?? "",
           imageUrl: selectedProduct.imageUrl ?? "",
+          images: selectedProduct.images ?? [],
+          gtin: selectedProduct.gtin,
+          lengthCm: selectedProduct.lengthCm,
+          widthCm: selectedProduct.widthCm,
+          heightCm: selectedProduct.heightCm,
+          weightKg: selectedProduct.weightKg,
           isActive: selectedProduct.isActive,
         } : undefined}
         onSubmit={handleSubmitProduct}
@@ -198,6 +224,22 @@ export default function Products() {
             }}
             onToggleStatus={handleToggleStatus}
             togglingId={togglingId}
+            selectedIds={canManage ? selectedIds : undefined}
+            onToggleSelect={(product) =>
+              setSelected((current) => {
+                const next = new Map(current);
+                if (next.has(product.id)) next.delete(product.id);
+                else next.set(product.id, product);
+                return next;
+              })
+            }
+            onToggleSelectPage={(pageProducts, checked) =>
+              setSelected((current) => {
+                const next = new Map(current);
+                pageProducts.forEach((product) => (checked ? next.set(product.id, product) : next.delete(product.id)));
+                return next;
+              })
+            }
           />
 
           <ProductDeleteDialog
